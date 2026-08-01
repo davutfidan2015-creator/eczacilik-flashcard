@@ -189,8 +189,49 @@ footer.foot button{background:none;border:none;color:var(--muted);text-decoratio
     <p style="margin-top:8px;font-weight:700;">Davut Fidan hayratıdır</p>
   </header>
 
+  <div class="user-bar" id="userBar" style="display:none;">
+    <span id="userEmail"></span>
+    <button id="logoutBtn">Çıkış yap</button>
+  </div>
+
+  <!-- AUTH SCREEN -->
+  <div class="panel auth-panel" id="authScreen">
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-authtab="login" type="button">Giriş Yap</button>
+      <button class="auth-tab" data-authtab="register" type="button">Kayıt Ol</button>
+    </div>
+
+    <form class="auth-form" id="loginForm">
+      <label>E-posta
+        <input type="email" id="loginEmail" required autocomplete="email">
+      </label>
+      <label>Şifre
+        <input type="password" id="loginPassword" required autocomplete="current-password">
+      </label>
+      <div class="auth-error" id="loginError"></div>
+      <button type="submit" class="big-btn">Giriş Yap</button>
+      <button type="button" class="link-btn" id="forgotBtn">Şifremi unuttum</button>
+    </form>
+
+    <form class="auth-form" id="registerForm" style="display:none;">
+      <label>Ad (opsiyonel)
+        <input type="text" id="regName" autocomplete="name" placeholder="Profilinde görünecek isim">
+      </label>
+      <label>E-posta
+        <input type="email" id="regEmail" required autocomplete="email">
+      </label>
+      <label>Şifre (en az 6 karakter)
+        <input type="password" id="regPassword" required autocomplete="new-password" minlength="6">
+      </label>
+      <div class="auth-error" id="regError"></div>
+      <button type="submit" class="big-btn">Hesap Oluştur</button>
+    </form>
+
+    <p class="auth-note">Önce kayıt ol, sonra aynı e-posta/şifre ile giriş yap. Kartlardaki ilerleme (biliyorum/tekrar et, zayıf kartlar) hesabına özel olarak kaydedilir.</p>
+  </div>
+
   <!-- APP -->
-  <div id="appRoot">
+  <div id="appRoot" style="display:none;">
     <nav class="tabs">
       <button data-tab="study" class="active">Kartlar</button>
       <button data-tab="test">Test</button>
@@ -226,10 +267,14 @@ footer.foot button{background:none;border:none;color:var(--muted);text-decoratio
     </section>
 
     <footer class="foot">
-      Tüm ilerleme bu tarayıcıda saklanır (cihaza özeldir). <button id="resetProgressBtn">İlerlemeyi sıfırla</button>
+      Tüm ilerleme hesabına kaydedilir ve cihazlar arasında senkronize olur. <button id="resetProgressBtn">İlerlemeyi sıfırla</button>
     </footer>
   </div>
 </div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 
 <script>
 /* ===================== VERİ ===================== */
@@ -387,25 +432,29 @@ const DATA = RAW.map(r=>({
 const BY_ID = {}; DATA.forEach(c=>BY_ID[c.id]=c);
 const ANA_GRUPLAR = [...new Set(DATA.map(c=>c.a))];
 
-/* ===================== STORAGE (localStorage, cihaza özel) ===================== */
-const STORAGE_KEY = "eczacilik-flashcard-store";
-function loadStore(){
-  try{
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if(raw){
-      const d = JSON.parse(raw);
-      return {weak: d.weak||{}, stats: d.stats||{}};
-    }
-  }catch(err){ console.error("Yükleme hatası:", err); }
-  return {weak:{}, stats:{}};
-}
-let store = loadStore();
+/* ===================== FIREBASE ===================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyBGHb5NWT8SVKG1Z-l7so5aoIBtM10lJeQ",
+  authDomain: "eczacilik-flashcard.firebaseapp.com",
+  projectId: "eczacilik-flashcard",
+  storageBucket: "eczacilik-flashcard.firebasestorage.app",
+  messagingSenderId: "1031632226848",
+  appId: "1:1031632226848:web:28f9f6b830cd699532ca45"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+let currentUid = null;
+
+/* ===================== STORAGE (Firestore, kullanıcı bazlı) ===================== */
+let store = {weak:{}, stats:{}};
 let saveTimer = null;
 function scheduleSave(){
+  if(!currentUid) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(()=>{
-    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }
-    catch(err){ console.error("Kaydetme hatası:", err); }
+    db.collection("users").doc(currentUid).set(store)
+      .catch(err=>console.error("Kaydetme hatası:", err));
   }, 600);
 }
 function markWeak(id){ store.weak[id]=true; scheduleSave(); }
@@ -922,14 +971,107 @@ function renderQuizSummary(){
 
 /* ===================== RESET PROGRESS ===================== */
 document.getElementById("resetProgressBtn").addEventListener("click", ()=>{
+  if(!currentUid) return;
   if(confirm("Tüm ilerleme (zayıf kartlar, istatistikler) silinsin mi?")){
     store = {weak:{}, stats:{}};
-    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }catch(err){ console.error(err); }
+    db.collection("users").doc(currentUid).set(store).catch(err=>console.error(err));
     newDeck();
   }
 });
 
-newDeck();
+/* ===================== AUTH UI ===================== */
+const authScreen = document.getElementById("authScreen");
+const appRoot = document.getElementById("appRoot");
+const userBar = document.getElementById("userBar");
+const userEmailEl = document.getElementById("userEmail");
+
+document.querySelectorAll(".auth-tab").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll(".auth-tab").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    const isLogin = btn.dataset.authtab==="login";
+    document.getElementById("loginForm").style.display = isLogin ? "" : "none";
+    document.getElementById("registerForm").style.display = isLogin ? "none" : "";
+  });
+});
+
+function authErrorMessage(err){
+  const map = {
+    "auth/invalid-email":"Geçersiz e-posta adresi.",
+    "auth/user-disabled":"Bu hesap devre dışı bırakılmış.",
+    "auth/user-not-found":"Bu e-posta ile kayıtlı kullanıcı bulunamadı.",
+    "auth/wrong-password":"Şifre hatalı.",
+    "auth/email-already-in-use":"Bu e-posta zaten kayıtlı.",
+    "auth/weak-password":"Şifre en az 6 karakter olmalı.",
+    "auth/invalid-credential":"E-posta veya şifre hatalı.",
+    "auth/too-many-requests":"Çok fazla deneme yapıldı, biraz sonra tekrar dene.",
+    "auth/network-request-failed":"Bağlantı hatası, internetini kontrol et."
+  };
+  return map[err.code] || ("Bir hata oluştu: " + err.message);
+}
+
+document.getElementById("loginForm").addEventListener("submit", (e)=>{
+  e.preventDefault();
+  const email = document.getElementById("loginEmail").value.trim();
+  const pass = document.getElementById("loginPassword").value;
+  const errEl = document.getElementById("loginError");
+  errEl.style.color = "var(--red)";
+  errEl.textContent = "";
+  auth.signInWithEmailAndPassword(email, pass).catch(err=>{
+    errEl.textContent = authErrorMessage(err);
+  });
+});
+
+document.getElementById("registerForm").addEventListener("submit", (e)=>{
+  e.preventDefault();
+  const name = document.getElementById("regName").value.trim();
+  const email = document.getElementById("regEmail").value.trim();
+  const pass = document.getElementById("regPassword").value;
+  const errEl = document.getElementById("regError");
+  errEl.textContent = "";
+  auth.createUserWithEmailAndPassword(email, pass)
+    .then(cred=> name ? cred.user.updateProfile({displayName:name}) : null)
+    .catch(err=>{ errEl.textContent = authErrorMessage(err); });
+});
+
+document.getElementById("forgotBtn").addEventListener("click", ()=>{
+  const email = document.getElementById("loginEmail").value.trim();
+  const errEl = document.getElementById("loginError");
+  if(!email){ errEl.style.color = "var(--red)"; errEl.textContent = "Önce e-posta adresini yaz."; return; }
+  auth.sendPasswordResetEmail(email)
+    .then(()=>{ errEl.style.color = "var(--green)"; errEl.textContent = "Şifre sıfırlama e-postası gönderildi."; })
+    .catch(err=>{ errEl.style.color = "var(--red)"; errEl.textContent = authErrorMessage(err); });
+});
+
+document.getElementById("logoutBtn").addEventListener("click", ()=>{ auth.signOut(); });
+
+auth.onAuthStateChanged(user=>{
+  if(user){
+    currentUid = user.uid;
+    authScreen.style.display = "none";
+    appRoot.style.display = "";
+    userBar.style.display = "";
+    userEmailEl.textContent = user.displayName ? user.displayName : user.email;
+    db.collection("users").doc(user.uid).get().then(doc=>{
+      if(doc.exists){
+        const d = doc.data();
+        store = {weak: d.weak||{}, stats: d.stats||{}};
+      }else{
+        store = {weak:{}, stats:{}};
+        db.collection("users").doc(user.uid).set(store);
+      }
+      newDeck();
+    }).catch(err=>console.error("Veri okuma hatası:", err));
+  }else{
+    currentUid = null;
+    store = {weak:{}, stats:{}};
+    authScreen.style.display = "";
+    appRoot.style.display = "none";
+    userBar.style.display = "none";
+    document.getElementById("loginForm").reset();
+    document.getElementById("registerForm").reset();
+  }
+});
 </script>
 </body>
 </html>

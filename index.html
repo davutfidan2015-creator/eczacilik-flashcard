@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Eczacılık Flashcard</title>
+<style>
+:root{
+  --bg:#f4f6f8; --panel:#ffffff; --text:#1c2430; --muted:#6b7684; --border:#e1e6eb;
+  --accent:#2563eb; --accent-2:#1d4ed8; --green:#16a34a; --green-bg:#e8f8ee;
+  --red:#dc2626; --red-bg:#fdeaea; --amber:#b45309; --amber-bg:#fef3e2;
+  --chip-bg:#eef2ff; --shadow:0 2px 10px rgba(20,30,50,.06), 0 1px 2px rgba(20,30,50,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#12161d; --panel:#1a2028; --text:#e8ecf1; --muted:#93a0b2; --border:#2a323d;
+    --accent:#5b8def; --accent-2:#7ea6f2; --green:#3ecf72; --green-bg:#123420;
+    --red:#f2665e; --red-bg:#3a1a1a; --amber:#e0a44d; --amber-bg:#3a2c12;
+    --chip-bg:#232b3a; --shadow:0 2px 14px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12161d; --panel:#1a2028; --text:#e8ecf1; --muted:#93a0b2; --border:#2a323d;
+  --accent:#5b8def; --accent-2:#7ea6f2; --green:#3ecf72; --green-bg:#123420;
+  --red:#f2665e; --red-bg:#3a1a1a; --amber:#e0a44d; --amber-bg:#3a2c12;
+  --chip-bg:#232b3a; --shadow:0 2px 14px rgba(0,0,0,.35);
+}
+:root[data-theme="light"]{
+  --bg:#f4f6f8; --panel:#ffffff; --text:#1c2430; --muted:#6b7684; --border:#e1e6eb;
+  --accent:#2563eb; --accent-2:#1d4ed8; --green:#16a34a; --green-bg:#e8f8ee;
+  --red:#dc2626; --red-bg:#fdeaea; --amber:#b45309; --amber-bg:#fef3e2;
+  --chip-bg:#eef2ff; --shadow:0 2px 10px rgba(20,30,50,.06), 0 1px 2px rgba(20,30,50,.08);
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 60px;}
+header.top{text-align:center;margin-bottom:16px;}
+header.top h1{font-size:1.4rem;margin:0 0 4px;}
+header.top p{color:var(--muted);font-size:.82rem;margin:0;line-height:1.4;}
+
+nav.tabs{display:flex;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:4px;margin-bottom:16px;box-shadow:var(--shadow);}
+nav.tabs button{
+  flex:1;border:none;background:transparent;color:var(--muted);padding:10px 8px;border-radius:9px;
+  font-size:.88rem;font-weight:600;cursor:pointer;transition:.15s;
+}
+nav.tabs button.active{background:var(--accent);color:#fff;}
+nav.tabs button:not(.active):hover{background:var(--chip-bg);color:var(--text);}
+
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:var(--shadow);margin-bottom:14px;}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+.toolbar select, .toolbar input[type="text"]{
+  flex:1 1 140px;padding:9px 10px;border-radius:9px;border:1px solid var(--border);
+  background:var(--panel);color:var(--text);font-size:.88rem;
+}
+.toolbar button{
+  padding:9px 12px;border-radius:9px;border:1px solid var(--border);background:var(--chip-bg);
+  color:var(--text);font-size:.85rem;cursor:pointer;font-weight:600;white-space:nowrap;
+}
+.toolbar button:hover{border-color:var(--accent);}
+.toolbar button.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+
+.meta-row{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.78rem;margin-bottom:8px;padding:0 2px;}
+.progress-bar{height:5px;border-radius:3px;background:var(--chip-bg);overflow:hidden;margin-bottom:14px;}
+.progress-bar > div{height:100%;background:var(--accent);transition:width .25s;}
+
+.scene{perspective:1400px;margin-bottom:14px;}
+.card{
+  position:relative;min-height:280px;border-radius:16px;transform-style:preserve-3d;
+  transition:transform .5s cubic-bezier(.2,.8,.2,1);cursor:pointer;
+}
+.card.flipped{transform:rotateY(180deg);}
+.face{
+  position:absolute;inset:0;backface-visibility:hidden;border-radius:16px;
+  border:1px solid var(--border);background:var(--panel);box-shadow:var(--shadow);
+  padding:22px;display:flex;flex-direction:column;
+}
+.face.back{transform:rotateY(180deg);overflow-y:auto;max-height:520px;}
+.badge{
+  display:inline-block;align-self:flex-start;padding:4px 10px;border-radius:999px;
+  font-size:.72rem;font-weight:700;margin-bottom:14px;background:var(--chip-bg);color:var(--accent-2);
+}
+.front-center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;}
+.front-center h2{font-size:1.7rem;margin:0;line-height:1.25;}
+.front-hint{color:var(--muted);font-size:.78rem;margin-top:auto;}
+.ticari-row{font-size:.8rem;color:var(--muted);}
+
+.back h3.grup{font-size:1.15rem;margin:0 0 10px;color:var(--accent-2);}
+.section-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;margin:12px 0 6px;}
+.section-label:first-of-type{margin-top:0;}
+.chips{display:flex;flex-wrap:wrap;gap:6px;}
+.chip{background:var(--chip-bg);color:var(--text);padding:4px 10px;border-radius:999px;font-size:.78rem;}
+.text-block{font-size:.88rem;line-height:1.5;margin:0;}
+.warn-block{
+  font-size:.86rem;line-height:1.5;margin:0;background:var(--amber-bg);color:var(--amber);
+  padding:10px 12px;border-radius:10px;border:1px solid color-mix(in srgb, var(--amber) 30%, transparent);
+}
+.tic-block{font-size:.82rem;color:var(--muted);margin-top:auto;padding-top:10px;}
+
+.study-actions{display:flex;gap:10px;}
+.study-actions button{
+  flex:1;padding:14px;border-radius:12px;border:none;font-size:.95rem;font-weight:700;cursor:pointer;
+}
+.btn-retry{background:var(--red-bg);color:var(--red);}
+.btn-know{background:var(--green-bg);color:var(--green);}
+.study-actions button:disabled{opacity:.4;cursor:not-allowed;}
+.flip-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-bottom:10px;}
+
+.empty-state{text-align:center;padding:40px 16px;color:var(--muted);}
+.empty-state h3{color:var(--text);margin-bottom:6px;}
+
+.summary h2{margin-top:0;}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0;}
+.stat-tile{background:var(--chip-bg);border-radius:12px;padding:14px;text-align:center;}
+.stat-tile .num{font-size:1.6rem;font-weight:800;}
+.stat-tile .lbl{font-size:.75rem;color:var(--muted);margin-top:2px;}
+.weak-list{list-style:none;padding:0;margin:0;}
+.weak-list li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:.86rem;}
+.weak-list li:last-child{border-bottom:none;}
+.summary-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+.summary-actions button{
+  flex:1;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--chip-bg);
+  color:var(--text);font-weight:700;font-size:.85rem;cursor:pointer;
+}
+.summary-actions button.primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+
+.config-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;}
+.config-row label{flex:1 1 140px;display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:var(--muted);font-weight:600;}
+.config-row select{padding:9px 10px;border-radius:9px;border:1px solid var(--border);background:var(--panel);color:var(--text);}
+.big-btn{
+  width:100%;padding:14px;border-radius:12px;border:none;background:var(--accent);color:#fff;
+  font-size:1rem;font-weight:700;cursor:pointer;
+}
+.big-btn:hover{background:var(--accent-2);}
+
+.q-progress{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem;margin-bottom:10px;}
+.q-text{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--accent-2);font-weight:700;margin-bottom:6px;}
+.q-title{font-size:1.25rem;font-weight:700;margin:0 0 18px;line-height:1.35;}
+.options{display:flex;flex-direction:column;gap:9px;}
+.opt{
+  text-align:left;padding:13px 14px;border-radius:11px;border:1px solid var(--border);background:var(--panel);
+  color:var(--text);font-size:.9rem;cursor:pointer;transition:.12s;
+}
+.opt:hover:not(:disabled){border-color:var(--accent);}
+.opt:disabled{cursor:default;}
+.opt.correct{background:var(--green-bg);border-color:var(--green);color:var(--green);font-weight:700;}
+.opt.wrong{background:var(--red-bg);border-color:var(--red);color:var(--red);font-weight:700;}
+.next-row{margin-top:16px;}
+
+.timer-bar{height:6px;border-radius:3px;background:var(--chip-bg);overflow:hidden;margin-bottom:16px;}
+.timer-bar > div{height:100%;background:var(--amber);transition:width .1s linear;}
+
+footer.foot{text-align:center;color:var(--muted);font-size:.72rem;margin-top:24px;}
+footer.foot button{background:none;border:none;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:.72rem;}
+
+.user-bar{display:flex;justify-content:space-between;align-items:center;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:16px;box-shadow:var(--shadow);font-size:.82rem;}
+.user-bar #userEmail{font-weight:700;color:var(--text);}
+.user-bar button{padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:var(--chip-bg);color:var(--text);font-size:.78rem;font-weight:600;cursor:pointer;}
+.user-bar button:hover{border-color:var(--accent);}
+
+.auth-panel{max-width:420px;margin:0 auto;}
+.auth-tabs{display:flex;gap:8px;background:var(--chip-bg);border-radius:10px;padding:4px;margin-bottom:16px;}
+.auth-tab{flex:1;border:none;background:transparent;color:var(--muted);padding:9px 8px;border-radius:8px;font-size:.86rem;font-weight:700;cursor:pointer;}
+.auth-tab.active{background:var(--accent);color:#fff;}
+.auth-form{display:flex;flex-direction:column;gap:12px;}
+.auth-form label{display:flex;flex-direction:column;gap:5px;font-size:.8rem;color:var(--muted);font-weight:600;}
+.auth-form input{padding:10px 11px;border-radius:9px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:.92rem;}
+.auth-form input:focus{outline:2px solid var(--accent);outline-offset:1px;}
+.auth-error{font-size:.8rem;color:var(--red);min-height:1em;}
+.link-btn{background:none;border:none;color:var(--accent-2);font-size:.8rem;cursor:pointer;text-decoration:underline;padding:0;align-self:center;}
+.auth-note{text-align:center;color:var(--muted);font-size:.78rem;margin-top:14px;line-height:1.4;}
+
+@media (max-width:420px){
+  .front-center h2{font-size:1.4rem;}
+  .stat-grid{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <h1>💊 Eczacılık Flashcard</h1>
+    <p>Etken madde ↔ grup ↔ endikasyon ↔ kullanım ezberi.<br>Dozlar ders çalışma amaçlıdır — uygulamada güncel KÜB/prospektüs ile doğrulayın.</p>
+  </header>
+
+  <!-- APP -->
+  <div id="appRoot">
+    <nav class="tabs">
+      <button data-tab="study" class="active">Kartlar</button>
+      <button data-tab="test">Test</button>
+      <button data-tab="quiz">Mini Sınav</button>
+    </nav>
+
+    <!-- STUDY TAB -->
+    <section id="tab-study">
+      <div class="panel">
+        <div class="toolbar">
+          <select id="groupFilter"></select>
+          <input type="text" id="searchInput" placeholder="Ara: etken madde, ticari isim, endikasyon...">
+        </div>
+        <div class="toolbar">
+          <button id="shuffleBtn">🔀 Karıştır</button>
+          <button id="reverseBtn">↔️ Ters kart</button>
+          <button id="weakBtn">⭐ Zayıf kartlar</button>
+          <button id="restartBtn">↺ Desteyi sıfırla</button>
+        </div>
+      </div>
+
+      <div id="studyArea"></div>
+    </section>
+
+    <!-- TEST TAB -->
+    <section id="tab-test" style="display:none;">
+      <div id="testArea"></div>
+    </section>
+
+    <!-- QUIZ TAB -->
+    <section id="tab-quiz" style="display:none;">
+      <div id="quizArea"></div>
+    </section>
+
+    <footer class="foot">
+      Tüm ilerleme bu tarayıcıda saklanır (cihaza özeldir). <button id="resetProgressBtn">İlerlemeyi sıfırla</button>
+    </footer>
+  </div>
+</div>
+
+<script>
+/* ===================== VERİ ===================== */
+const RAW = [
+["Ağrı kesiciler ve antienflamatuvarlar","Parasetamol","Anilin türevi analjezik-antipiretik",["Ağrı","Ateş"],"500-1000 mg, 4-6 saatte bir; maks 4 g/gün. Gebelikte ilk tercih analjezik.","Karaciğer hastalığı/alkolde doz düşürülür. Aşırı dozda hepatotoksisite, antidot N-asetilsistein.",["Parol","Tamol"]],
+["Ağrı kesiciler ve antienflamatuvarlar","İbuprofen","NSAİİ (propiyonik asit türevi), non-selektif COX inhibitörü",["Ağrı","Ateş","Enflamasyon","Dismenore"],"200-400 mg, 6-8 saatte bir; tok karnına.","GİS ülser/kanama, böbrek yetmezliği, astım alevlenmesi. 3. trimesterde kontrendike.",["Brufen","Nurofen"]],
+["Ağrı kesiciler ve antienflamatuvarlar","Naproksen","NSAİİ (propiyonik asit türevi), uzun etkili",["Romatizmal ağrı","Dismenore","Migren","Gut atağı"],"275-550 mg, günde 2 kez.","NSAİİ'ler içinde kardiyovasküler riski en düşük kabul edilen. GİS koruması gerekebilir.",["Apranax"]],
+["Ağrı kesiciler ve antienflamatuvarlar","Deksketoprofen","NSAİİ, ketoprofenin aktif enantiyomeri",["Orta-şiddetli akut ağrı","Postoperatif ağrı","Renal kolik"],"25 mg, 8 saatte bir; kısa süreli (maks 5 gün).","Uzun süreli kullanım için değil.",["Arveles"]],
+["Ağrı kesiciler ve antienflamatuvarlar","Diklofenak","NSAİİ (asetik asit türevi)",["Romatizmal hastalıklar","Akut kas-iskelet ağrısı","Renal kolik"],"Oral 50 mg günde 2-3; jel/IM formları yaygın.","NSAİİ'ler içinde kardiyovasküler risk açısından en dikkatli olunacaklardan.",["Voltaren","Dikloron"]],
+["Ağrı kesiciler ve antienflamatuvarlar","Flurbiprofen","NSAİİ (propiyonik asit türevi)",["Kas-iskelet ağrısı","Dismenore","Boğaz ağrısı (pastil formu)"],"100 mg günde 2 kez, tok karnına.","Diğer NSAİİ'lerle aynı GİS/renal/kardiyak uyarılar.",["Majezik"]],
+["Ağrı kesiciler ve antienflamatuvarlar","Asetilsalisilik asit (ASA)","Salisilat; düşük dozda irreversibl COX-1 inhibitörü (antiagregan)",["Kardiyovasküler koruma (75-100 mg)","Yüksek dozda ağrı/ateş/enflamasyon"],"Antiagregan 75-100 mg/gün; analjezik 500-1000 mg.","16 yaş altı viral enfeksiyonda Reye sendromu riski → verilmez. Kanama riski.",["Coraspin","Aspirin"]],
+["Ağrı kesiciler ve antienflamatuvarlar","Metamizol (dipiron)","Pirazolon türevi analjezik-antipiretik-spazmolitik",["Şiddetli ağrı","Dirençli ateş","Kolik ağrılar"],"500-1000 mg, günde 3-4 kez; ampul formu da yaygın.","Agranülositoz riski (nadir ama ciddi). Boğaz ağrısı/ateş çıkarsa hemen bildirilmeli. Birçok ülkede yasak.",["Novalgin"]],
+["Ağrı kesiciler ve antienflamatuvarlar","Tramadol","Zayıf opioid + serotonin/noradrenalin geri alım inhibisyonu",["Orta-şiddetli ağrı"],"50-100 mg, 6-8 saatte bir; maks 400 mg/gün.","SSRI/SNRI ile serotonin sendromu, konvülsiyon eşiğini düşürür. Bağımlılık yapabilir, kırmızı/yeşil reçete kapsamı.",["Contramal"]],
+["Ağrı kesiciler ve antienflamatuvarlar","Kodein (parasetamol kombinasyonu)","Zayıf opioid analjezik (CYP2D6 ile morfine dönüşür)",["Parasetamolün yetmediği orta şiddetli ağrı","Öksürük"],"Genelde 30 mg kodein + 500 mg parasetamol kombinasyonu.","12 yaş altında ve emziren annelerde kontrendike. Ultra-hızlı metabolizör riskli. Konstipasyon.",[]],
+["Ağrı kesiciler ve antienflamatuvarlar","Tiyokolşikosid","Santral etkili kas gevşetici",["Akut kas spazmı","Bel-boyun ağrısı (genelde NSAİİ ile birlikte)"],"4-8 mg günde 2 kez, maks 7 gün.","Gebelik ve üreme çağındaki kadınlarda kısıtlı (genotoksisite şüphesi).",["Muscoril"]],
+
+["Mide-bağırsak ilaçları","Omeprazol","Proton pompa inhibitörü (PPI)",["GÖRH","Peptik ülser","H. pylori eradikasyonu","NSAİİ profilaksisi"],"20-40 mg/gün, kahvaltıdan 30-60 dk önce aç karnına.","CYP2C19 inhibisyonu → klopidogrelin etkisini azaltır. Uzun kullanımda B12, Mg, kalsiyum emilim sorunu.",["Losec"]],
+["Mide-bağırsak ilaçları","Pantoprazol","Proton pompa inhibitörü",["GÖRH","Ülser","Stres ülseri profilaksisi"],"40 mg/gün, aç karnına.","PPI'lar içinde ilaç etkileşimi en az olanı → klopidogrel kullananda tercih edilir.",["Pantpas"]],
+["Mide-bağırsak ilaçları","Esomeprazol","PPI (omeprazolün S-enantiyomeri)",["GÖRH","Erozif özofajit","H. pylori"],"20-40 mg/gün, aç karnına.","",["Nexium"]],
+["Mide-bağırsak ilaçları","Lansoprazol","PPI",["GÖRH","Ülser","H. pylori"],"30 mg/gün, aç karnına.","",["Lansor"]],
+["Mide-bağırsak ilaçları","Famotidin","H2 reseptör antagonisti",["Hafif GÖRH","Gece asit kontrolü","Ülser"],"20-40 mg, akşam veya günde 2 kez.","PPI'dan daha zayıf; taşiflaksi gelişebilir. Böbrek yetmezliğinde doz azaltılır.",["Famodin"]],
+["Mide-bağırsak ilaçları","Alüminyum/magnezyum hidroksit","Antasit",["Hızlı semptomatik mide yanması rahatlaması"],"Yemekten 1-3 saat sonra ve yatarken.","Diğer ilaçlarla 2 saat arayla alınmalı (emilimi bozar). Alüminyum kabız, magnezyum ishal yapar.",["Talcid","Rennie"]],
+["Mide-bağırsak ilaçları","Sükralfat","Mukozal koruyucu (asidik ortamda ülser yüzeyine yapışır)",["Peptik ülser","Stres ülseri","Mukozit"],"1 g günde 4 kez, aç karnına.","Antasit ve PPI ile eşzamanlı verilmez. Kinolon, levotiroksin, digoksin emilimini bozar.",["Antepsin"]],
+["Mide-bağırsak ilaçları","Metoklopramid","Dopamin D2 antagonisti, prokinetik-antiemetik",["Bulantı-kusma","Gastroparezi","Migren bulantısı"],"10 mg günde 3 kez, yemekten önce; maks 5 gün.","Ekstrapiramidal yan etki (özellikle genç/çocuk), tardif diskinezi. 1 yaş altı kontrendike.",["Metpamid"]],
+["Mide-bağırsak ilaçları","Domperidon","Periferik D2 antagonisti, prokinetik",["Bulantı-kusma","Dispepsi","Gastroparezi"],"10 mg günde 3 kez, yemekten önce; kısa süreli.","QT uzaması riski; kardiyak hastalıkta ve CYP3A4 inhibitörleriyle kaçınılır. Kan-beyin bariyerini az geçer → EPS riski metoklopramidden düşük.",["Motilium"]],
+["Mide-bağırsak ilaçları","Ondansetron","5-HT3 antagonisti antiemetik",["Kemoterapi/radyoterapi ve postoperatif bulantı-kusma"],"4-8 mg, günde 2-3 kez.","QT uzaması, konstipasyon, baş ağrısı.",["Zofran"]],
+["Mide-bağırsak ilaçları","Bizmut subsitrat","Mukozal koruyucu + antibakteriyel (H. pylori)",["Dörtlü H. pylori eradikasyon tedavisi"],"Genelde PPI + bizmut + tetrasiklin/doksisiklin + metronidazol, 14 gün.","Dışkıyı ve dili siyaha boyar — hasta önceden bilgilendirilmeli (melena ile karışmasın).",[]],
+["Mide-bağırsak ilaçları","Laktuloz","Ozmotik laksatif (disakkarit)",["Kronik konstipasyon","Hepatik ensefalopati"],"15-30 mL/gün; ensefalopatide günde 2-3 yumuşak dışkı hedefi.","Gaz, şişkinlik, kramp. Etkisi 1-3 günde başlar.",[]],
+["Mide-bağırsak ilaçları","Mesalazin (5-ASA)","Aminosalisilat, lokal antienflamatuvar",["Ülseratif kolit","Crohn hastalığı"],"2-4 g/gün, oral ve/veya rektal.","Nadiren nefrotoksisite → böbrek fonksiyonu izlenir.",[]],
+
+["Psikiyatri ilaçları","Sertralin","SSRI antidepresan",["Depresyon","OKB","Panik bozukluk","Sosyal fobi","TSSB","Premenstrüel disforik bozukluk"],"50 mg/gün başlanır, 50-200 mg/gün. Etki 2-4 haftada.","İlk günlerde bulantı/huzursuzluk, cinsel işlev bozukluğu. Ani kesilmede kesilme sendromu. Gebelikte görece tercih edilen SSRI.",["Lustral"]],
+["Psikiyatri ilaçları","Essitalopram","SSRI (en selektif SSRI)",["Depresyon","Yaygın anksiyete bozukluğu","Panik bozukluk"],"10 mg/gün, 10-20 mg.","Doza bağlı QT uzaması; 65 yaş üstü maks 10 mg.",["Cipralex"]],
+["Psikiyatri ilaçları","Fluoksetin","SSRI, uzun yarı ömürlü",["Depresyon","OKB","Bulimiya nervoza"],"20 mg/gün, sabah.","Uzun yarı ömür → kesilme sendromu az ama etkileşimler uzun sürer. Güçlü CYP2D6 inhibitörü. Aktive edici, uykusuzluk yapabilir.",["Prozac"]],
+["Psikiyatri ilaçları","Paroksetin","SSRI, antikolinerjik etkisi belirgin",["Depresyon","Anksiyete bozuklukları","TSSB"],"20 mg/gün.","Kilo alımı, sedasyon, en belirgin kesilme sendromu. Gebelikte kardiyak malformasyon şüphesi → tercih edilmez.",["Paxil"]],
+["Psikiyatri ilaçları","Venlafaksin","SNRI antidepresan",["Depresyon","Yaygın anksiyete","Panik bozukluk"],"75 mg/gün XR formla başlanır, 225 mg'a kadar.","Yüksek dozda kan basıncını yükseltir → TA takibi. Belirgin kesilme sendromu.",["Efexor"]],
+["Psikiyatri ilaçları","Duloksetin","SNRI",["Depresyon","Yaygın anksiyete","Diyabetik nöropatik ağrı","Fibromiyalji","Stres inkontinansı"],"30-60 mg/gün.","Karaciğer hastalığı ve ağır böbrek yetmezliğinde kaçınılır.",["Cymbalta"]],
+["Psikiyatri ilaçları","Mirtazapin","Noradrenerjik ve spesifik serotonerjik antidepresan (NaSSA)",["Depresyon (özellikle uykusuzluk ve iştahsızlık eşlik ediyorsa)"],"15-45 mg, gece tek doz.","Sedasyon ve iştah artışı/kilo alımı belirgin. Düşük dozda sedasyon daha fazladır.",["Remeron"]],
+["Psikiyatri ilaçları","Amitriptilin","Trisiklik antidepresan (TCA)",["Depresyon","Migren profilaksisi","Nöropatik ağrı","Enürezis"],"Ağrı için 10-25 mg gece; depresyon için daha yüksek.","Antikolinerjik etkiler (ağız kuruluğu, konstipasyon, üriner retansiyon, konfüzyon), ortostatik hipotansiyon, doz aşımında kardiyotoksisite. Yaşlıda dikkat.",["Laroxyl"]],
+["Psikiyatri ilaçları","Alprazolam","Kısa etkili benzodiazepin",["Anksiyete","Panik bozukluk (kısa süreli)"],"0,25-0,5 mg günde 2-3; mümkün olan en kısa süre.","Bağımlılık ve tolerans, ani kesmede nöbet. Alkol/opioid ile solunum depresyonu. Yeşil reçete.",["Xanax"]],
+["Psikiyatri ilaçları","Diazepam","Uzun etkili benzodiazepin",["Anksiyete","Kas spazmı","Alkol yoksunluğu","Status epileptikus"],"2-10 mg günde 2-4 kez.","Uzun yarı ömür → yaşlıda birikim, düşme riski. Yeşil reçete.",["Diazem"]],
+["Psikiyatri ilaçları","Zolpidem","Non-benzodiazepin hipnotik (Z-ilacı)",["Kısa süreli uykusuzluk"],"10 mg (kadın/yaşlıda 5 mg), yatmadan hemen önce.","Uyurgezerlik, uykuda araba kullanma gibi kompleks uyku davranışları. Yatağa girmeden alınmamalı.",["Stilnox"]],
+["Psikiyatri ilaçları","Ketiapin","Atipik antipsikotik",["Şizofreni","Bipolar bozukluk","Dirençli depresyonda ek tedavi"],"25 mg'dan titre edilir; endikasyona göre 150-800 mg.","Sedasyon, ortostatik hipotansiyon, kilo alımı, metabolik sendrom. Düşük dozda uyku için kullanımı yaygın ama endikasyon dışı.",["Seroquel"]],
+["Psikiyatri ilaçları","Olanzapin","Atipik antipsikotik",["Şizofreni","Bipolar mani"],"5-20 mg/gün.","Metabolik yan etkiler en belirgin — kilo, dislipidemi, diyabet. Kilo ve HbA1c takibi.",["Zyprexa"]],
+["Psikiyatri ilaçları","Risperidon","Atipik antipsikotik",["Şizofreni","Bipolar mani","Otizmde irritabilite"],"2-6 mg/gün.","Doza bağlı ekstrapiramidal etkiler ve hiperprolaktinemi (galaktore, amenore, jinekomasti).",["Risperdal"]],
+["Psikiyatri ilaçları","Aripiprazol","Atipik antipsikotik, dopamin parsiyel agonisti",["Şizofreni","Bipolar bozukluk","Depresyonda ek tedavi"],"10-15 mg/gün.","Metabolik yan etki görece az; akatizi sık. Dürtü kontrol bozukluğu (kumar) bildirilmiş.",["Abilify"]],
+["Psikiyatri ilaçları","Haloperidol","Tipik (birinci kuşak) antipsikotik",["Akut psikoz","Ajitasyon","Deliryum","Tourette"],"0,5-5 mg; ajitasyonda IM.","Belirgin EPS, akut distoni, tardif diskinezi, nöroleptik malign sendrom, QT uzaması.",["Norodol"]],
+["Psikiyatri ilaçları","Lityum","Duygudurum düzenleyici",["Bipolar bozukluk (mani ve idame)","İntihar riskini azaltır"],"Kan düzeyi hedefi 0,6-1,2 mEq/L; düzenli kan düzeyi takibi şart.","Dar terapötik aralık. NSAİİ, ACE inhibitörü, tiyazid, dehidratasyon → toksisite. Tiroid ve böbrek fonksiyonu izlenir. Gebelikte Ebstein anomalisi.",["Lithuril"]],
+["Psikiyatri ilaçları","Valproik asit / Sodyum valproat","Antiepileptik + duygudurum düzenleyici",["Epilepsi","Bipolar mani","Migren profilaksisi"],"500-1500 mg/gün, bölünmüş dozda.","Gebelikte kontrendike — nöral tüp defekti ve nörogelişimsel bozukluk; doğurganlık çağındaki kadında gebelik önleme programı. Hepatotoksisite, trombositopeni, kilo alımı.",["Depakin"]],
+["Psikiyatri ilaçları","Lamotrijin","Antiepileptik + duygudurum düzenleyici",["Epilepsi","Bipolar depresyonun önlenmesi"],"Çok yavaş titrasyon (25 mg'dan başlayarak haftalarca).","Stevens-Johnson sendromu — hızlı titrasyonda risk artar. Döküntü çıkarsa hemen kesilir. Valproat düzeyini yükseltir.",["Lamictal"]],
+["Psikiyatri ilaçları","Metilfenidat","Santral sinir sistemi stimülanı",["DEHB","Narkolepsi"],"Kısa/uzun etkili formlar; sabah alınır.","İştahsızlık, uykusuzluk, kalp hızı/TA artışı, büyümede yavaşlama. Kırmızı reçete.",["Ritalin","Concerta"]],
+
+["Kadın doğum ilaçları","Kombine oral kontraseptif (etinilestradiol + progestin)","Kombine hormonal kontraseptif",["Gebelikten korunma","Adet düzensizliği","Dismenore","Akne","PKOS"],"21 aktif + 7 plasebo veya sürekli; her gün aynı saatte.","Venöz tromboemboli riski — sigara içen 35 yaş üstünde kontrendike. Migren + aura, kontrolsüz HT, meme kanseri öyküsünde verilmez. Antibiyotik/antiepileptik etkileşimi.",["Yasmin","Yaz","Diane-35"]],
+["Kadın doğum ilaçları","Levonorgestrel (acil kontrasepsiyon)","Progestin",["Korunmasız ilişki sonrası acil kontrasepsiyon"],"1,5 mg tek doz, ilk 72 saatte, ne kadar erken o kadar etkili.","Düzenli korunma yöntemi değildir. Bulantı, ara kanama, adet düzensizliği. 70+ kg'da etkinliği azalabilir.",["Norlevo"]],
+["Kadın doğum ilaçları","Didrogesteron / mikronize progesteron","Progestin",["Luteal faz desteği","Düzensiz kanama","Tekrarlayan düşük","IVF desteği"],"10 mg günde 2 kez veya vajinal form.","Baş dönmesi, uyku hali (özellikle mikronize progesteron gece alınır).",["Duphaston"]],
+["Kadın doğum ilaçları","Folik asit","B9 vitamini",["Nöral tüp defekti profilaksisi","Gebelik","Folat eksikliği anemisi"],"Gebelik planlayan kadında 400 µg/gün, gebelikten en az 1 ay önce başlanır, ilk trimester boyunca. Riskli grupta 4-5 mg.","B12 eksikliğini maskeleyebilir.",[]],
+["Kadın doğum ilaçları","Demir (ferröz sülfat)","Oral demir preparatı",["Demir eksikliği anemisi","Gebelikte profilaksi"],"Aç karnına, C vitamini/portakal suyu ile emilim artar.","Çay, kahve, süt, kalsiyum, antasit, PPI emilimi azaltır. Konstipasyon, siyah dışkı (normal). Levotiroksin ve kinolonlarla 4 saat ara.",[]],
+["Kadın doğum ilaçları","Misoprostol","Prostaglandin E1 analoğu",["Doğum indüksiyonu","Postpartum kanama","Düşük tamamlama","NSAİİ ülser profilaksisi"],"Endikasyona göre oral/vajinal.","Gebelikte kontrendike (ülser endikasyonunda) — abortus ve uterin rüptür yapar.",[]],
+["Kadın doğum ilaçları","Oksitosin","Uterotonik hormon",["Doğum indüksiyonu","Postpartum kanamanın önlenmesi ve tedavisi"],"IV infüzyon veya IM.","Uterin hiperstimülasyon, su tutulumu/hiponatremi.",[]],
+["Kadın doğum ilaçları","Metilergonovin","Ergot alkaloidi, uterotonik",["Postpartum kanama"],"IM/oral.","Hipertansiyon ve preeklampside kontrendike — vazokonstriksiyon yapar.",[]],
+["Kadın doğum ilaçları","Magnezyum sülfat","Antikonvülzan / elektrolit",["Preeklampside eklampsi profilaksisi","Eklampsi tedavisi","Erken doğumda fetal nöroproteksiyon"],"IV yükleme + idame.","Toksisite belirtileri: derin tendon refleksi kaybı, solunum depresyonu. Antidot kalsiyum glukonat.",[]],
+["Kadın doğum ilaçları","Klomifen sitrat","Selektif östrojen reseptör modülatörü (SERM)",["Anovülatuvar infertilite","PKOS'ta ovülasyon indüksiyonu"],"Adetin 3-5. günü başlanarak 5 gün, 50-100 mg.","Çoğul gebelik, ovaryan hiperstimülasyon, sıcak basması, görme bulanıklığı.",["Klomen"]],
+["Kadın doğum ilaçları","Flukonazol","Azol grubu antifungal",["Vajinal kandidiyaz","Sistemik kandida enfeksiyonları"],"Basit vajinal kandidiyazda 150 mg tek doz oral.","Gebelikte yüksek doz teratojen; lokal tedavi (klotrimazol) tercih edilir. CYP inhibisyonu → varfarin, statin etkileşimi.",["Flucan"]],
+["Kadın doğum ilaçları","Metronidazol","Nitroimidazol antibakteriyel/antiprotozoal",["Bakteriyel vajinoz","Trikomoniyaz","Anaerob enfeksiyonlar","H. pylori"],"Bakteriyel vajinozda 500 mg günde 2 kez, 7 gün.","Alkolle disülfiram benzeri reaksiyon — tedavi boyunca ve 48 saat sonrasına kadar alkol yasak. Metalik tat, idrarda koyulaşma.",["Flagyl"]],
+
+["Tansiyon ve kalp ilaçları","Ramipril","ACE inhibitörü",["Hipertansiyon","Kalp yetmezliği","MI sonrası","Diyabetik nefropati"],"2,5-10 mg/gün.","Kuru öksürük (bradikinin), hiperkalemi, anjiyoödem, ilk doz hipotansiyonu. Gebelikte kontrendike. Bilateral renal arter stenozunda verilmez. NSAİİ ile böbrek riski.",["Delix"]],
+["Tansiyon ve kalp ilaçları","Perindopril","ACE inhibitörü, uzun etkili",["Hipertansiyon","Stabil koroner arter hastalığı","Kalp yetmezliği"],"4-8 mg/gün, sabah aç karnına.","",["Coversyl"]],
+["Tansiyon ve kalp ilaçları","Valsartan","Anjiyotensin reseptör blokeri (ARB)",["Hipertansiyon","Kalp yetmezliği","MI sonrası"],"80-320 mg/gün.","ACE inhibitörünün öksürüğünü tolere edemeyende tercih edilir. Hiperkalemi. Gebelikte kontrendike. ACE-i ile birlikte kullanılmaz.",["Diovan"]],
+["Tansiyon ve kalp ilaçları","Losartan","ARB",["Hipertansiyon","Diyabetik nefropati","Sol ventrikül hipertrofisi"],"50-100 mg/gün.","Ürikozürik etki → gut hastasında avantaj.",["Cozaar"]],
+["Tansiyon ve kalp ilaçları","Amlodipin","Dihidropiridin kalsiyum kanal blokeri",["Hipertansiyon","Stabil/vazospastik angina"],"5-10 mg/gün.","Ayak bileği ödemi (diüretiğe yanıt vermez), yüzde kızarma, baş ağrısı, dişeti hiperplazisi. Greyfurt suyu düzeyi artırır.",["Norvasc"]],
+["Tansiyon ve kalp ilaçları","Diltiazem / Verapamil","Non-dihidropiridin kalsiyum kanal blokeri",["Hipertansiyon","Angina","Supraventriküler taşikardi","Hız kontrolü"],"Uzatılmış salımlı formlar tercih edilir.","Beta blokerle birlikte bradikardi/kalp bloğu riski. Kalp yetmezliğinde kontrendike. Verapamil konstipasyon yapar.",[]],
+["Tansiyon ve kalp ilaçları","Metoprolol","Kardiyoselektif beta-1 bloker",["Hipertansiyon","Angina","MI sonrası","Kalp yetmezliği (süksinat formu)","Aritmi"],"25-200 mg/gün.","Ani kesilmez — rebound taşikardi/angina. Astımda dikkat, bradikardi, yorgunluk. Diyabette hipoglisemi belirtilerini maskeler.",["Beloc"]],
+["Tansiyon ve kalp ilaçları","Bisoprolol","Yüksek selektiviteli beta-1 bloker",["Hipertansiyon","Kronik kalp yetmezliği","Angina"],"1,25 mg'dan titre edilir, 10 mg'a kadar.","",["Concor"]],
+["Tansiyon ve kalp ilaçları","Karvedilol","Beta bloker + alfa-1 bloker",["Kalp yetmezliği","Hipertansiyon"],"3,125 mg günde 2 kez başlanır, titre edilir; yemekle alınır.","Ortostatik hipotansiyon, baş dönmesi.",["Dilatrend"]],
+["Tansiyon ve kalp ilaçları","Nebivolol","Beta-1 bloker + nitrik oksit aracılı vazodilatasyon",["Hipertansiyon","Kalp yetmezliği (yaşlı)"],"5 mg/gün.","",["Vasoxen"]],
+["Tansiyon ve kalp ilaçları","Hidroklorotiyazid","Tiyazid diüretik",["Hipertansiyon","Ödem"],"12,5-25 mg/gün, sabah.","Hipokalemi, hiponatremi, hiperürisemi (gut), hiperglisemi, hiperkalsemi. Fotosensitivite, cilt kanseri riski. Lityum düzeyini artırır.",[]],
+["Tansiyon ve kalp ilaçları","İndapamid","Tiyazid benzeri diüretik",["Hipertansiyon"],"1,5-2,5 mg/gün, sabah.","Hiponatremi (özellikle yaşlıda), hipokalemi, QT uzaması.",["Fludex"]],
+["Tansiyon ve kalp ilaçları","Furosemid","Kıvrım (loop) diüretiği",["Kalp yetmezliğinde ödem","Akciğer ödemi","Böbrek/karaciğer kaynaklı ödem"],"20-80 mg/gün, sabah (gece alınırsa uykuyu böler).","Hipokalemi, hipovolemi, ototoksisite (hızlı IV), hiperürisemi. Digoksin toksisitesini kolaylaştırır.",["Lasix"]],
+["Tansiyon ve kalp ilaçları","Spironolakton","Aldosteron antagonisti, potasyum tutucu diüretik",["Kalp yetmezliği","Dirençli hipertansiyon","Asit","Hiperaldosteronizm","PKOS/hirsutizm"],"25-50 mg/gün.","Hiperkalemi — ACE-i/ARB ile birlikte K takibi. Jinekomasti, adet düzensizliği.",["Aldactone"]],
+["Tansiyon ve kalp ilaçları","Atorvastatin","HMG-CoA redüktaz inhibitörü (statin)",["Hiperlipidemi","Kardiyovasküler risk azaltma"],"10-80 mg/gün, günün herhangi bir saatinde.","Miyalji/miyopati, nadiren rabdomiyoliz; CK takibi. Karaciğer enzim artışı. Gebelikte kontrendike. Greyfurt suyu ile etkileşim.",["Lipitor"]],
+["Tansiyon ve kalp ilaçları","Rosuvastatin","Statin, yüksek etkinlikli",["Hiperlipidemi","Kardiyovasküler koruma"],"5-40 mg/gün.","Statinler içinde en güçlülerden; Asya kökenlilerde düşük doz.",["Crestor"]],
+["Tansiyon ve kalp ilaçları","Klopidogrel","P2Y12 ADP reseptör antagonisti (antiagregan)",["Akut koroner sendrom","Stent sonrası","İskemik inme","Periferik arter hastalığı"],"75 mg/gün (yükleme 300-600 mg).","Ön ilaç, CYP2C19 ile aktifleşir → omeprazol/essomeprazol etkisini azaltır, pantoprazol tercih edilir. Cerrahi öncesi 5-7 gün önce kesilir.",["Plavix"]],
+["Tansiyon ve kalp ilaçları","Varfarin","K vitamini antagonisti antikoagülan",["Atriyal fibrilasyon","VTE","Mekanik kapak"],"INR hedefine göre doz; düzenli INR takibi (genelde 2-3).","Çok sayıda ilaç ve besin etkileşimi. Yeşil yapraklı sebzeler sabit tüketilmeli. Antidot K vitamini. Gebelikte kontrendike.",["Coumadin"]],
+["Tansiyon ve kalp ilaçları","Rivaroksaban","Direkt faktör Xa inhibitörü (DOAK)",["Non-valvüler AF'de inme profilaksisi","DVT/PE tedavi ve profilaksisi"],"AF'de 20 mg/gün, yemekle birlikte (emilim için).","INR takibi gerekmez. Böbrek yetmezliğinde doz ayarı. Antidot: andeksanet alfa.",["Xarelto"]],
+
+["Diyabet ilaçları","Metformin","Biguanid",["Tip 2 diyabet (birinci basamak)","Prediyabet","PKOS"],"500 mg'dan başlanıp titre edilir, 2000 mg/güne kadar; yemekle birlikte.","GİS yan etkileri (XR form azaltır), B12 eksikliği. eGFR <30 kontrendike. Kontrastlı tetkik öncesi kesilir (laktik asidoz). Tek başına hipoglisemi yapmaz.",["Glucophage"]],
+["Diyabet ilaçları","Gliklazid","Sülfonilüre (insülin salgılatıcı)",["Tip 2 diyabet"],"30-120 mg/gün, kahvaltıyla.","Hipoglisemi ve kilo alımı. Öğün atlanmamalı. Yaşlıda ve böbrek yetmezliğinde dikkat.",["Diamicron"]],
+["Diyabet ilaçları","Glimepirid","Sülfonilüre",["Tip 2 diyabet"],"1-4 mg/gün, kahvaltıyla.","Hipoglisemi riski gliklazide benzer/daha yüksek.",["Amaryl"]],
+["Diyabet ilaçları","Sitagliptin","DPP-4 inhibitörü",["Tip 2 diyabet"],"100 mg/gün.","Kilo nötr, hipoglisemi riski düşük. Nadiren pankreatit, eklem ağrısı. Böbrek yetmezliğinde doz azaltılır.",["Januvia"]],
+["Diyabet ilaçları","Vildagliptin / Linagliptin","DPP-4 inhibitörü",["Tip 2 diyabet"],"Vildagliptin 50 mg günde 2; linagliptin 5 mg/gün.","Linagliptin böbrek yetmezliğinde doz ayarı gerektirmez → avantaj.",["Galvus","Trajenta"]],
+["Diyabet ilaçları","Empagliflozin","SGLT2 inhibitörü",["Tip 2 diyabet","Kalp yetmezliği","Kronik böbrek hastalığı"],"10-25 mg/gün, sabah.","Genital mantar ve idrar yolu enfeksiyonu, volüm kaybı, öglisemik ketoasidoz. Bol su içilmeli, genital hijyen önerilir. Kilo ve TA'da hafif düşüş.",["Jardiance"]],
+["Diyabet ilaçları","Dapagliflozin","SGLT2 inhibitörü",["Tip 2 diyabet","Kalp yetmezliği","KBH"],"10 mg/gün.","",["Forxiga"]],
+["Diyabet ilaçları","Semaglutid","GLP-1 reseptör agonisti",["Tip 2 diyabet","Obezite"],"Haftada 1 kez SC (oral formu da var).","Bulantı, kusma, kabızlık (yavaş titrasyonla azalır). Medüller tiroid karsinomu öyküsünde kontrendike. Pankreatit. Belirgin kilo kaybı.",["Ozempic"]],
+["Diyabet ilaçları","Liraglutid","GLP-1 reseptör agonisti",["Tip 2 diyabet","Obezite"],"Günde 1 kez SC.","",["Victoza","Saxenda"]],
+["Diyabet ilaçları","Pioglitazon","Tiazolidindion (PPAR-γ agonisti)",["Tip 2 diyabet","İnsülin direnci"],"15-30 mg/gün.","Ödem ve kalp yetmezliğini kötüleştirir, kilo alımı, kemik kırığı riski, mesane kanseri şüphesi.",["Actos"]],
+["Diyabet ilaçları","Akarboz","Alfa-glukozidaz inhibitörü",["Tip 2 diyabette postprandiyal hiperglisemi"],"İlk lokmayla birlikte çiğnenerek.","Gaz, şişkinlik, ishal. Hipoglisemi olursa sükroz değil glukoz verilmeli (sükroz emilimi bloke).",["Glucobay"]],
+["Diyabet ilaçları","İnsülin glarjin","Uzun etkili bazal insülin analoğu",["Tip 1 ve tip 2 diyabet"],"Günde 1 kez, her gün aynı saatte SC.","Pik yapmaz, 24 saat etkili. Enjeksiyon bölgesi rotasyonu (lipohipertrofi). Açık kalemi oda sıcaklığında 4 hafta.",["Lantus"]],
+["Diyabet ilaçları","İnsülin aspart / lispro","Hızlı etkili insülin analoğu (bolus)",["Öğün insülini","İnsülin pompası"],"Yemekten hemen önce (0-15 dk) SC.","Yapıp yemek yenmezse hipoglisemi. Etki 10-20 dk'da başlar.",["NovoRapid","Humalog"]],
+["Diyabet ilaçları","NPH insülin","Orta etkili insülin",["Bazal insülin ihtiyacı"],"Günde 1-2 kez; kullanmadan önce yuvarlanarak karıştırılır (bulanık).","Belirgin pik yapar → gece hipoglisemisi riski.",[]],
+
+["Alerji ilaçları","Setirizin","İkinci kuşak H1 antihistaminik",["Alerjik rinit","Ürtiker","Kaşıntı"],"10 mg/gün, akşam.","İkinci kuşak içinde en sedatif olanlardan; araç kullanımında dikkat. Böbrek yetmezliğinde doz azaltılır.",["Zyrtec"]],
+["Alerji ilaçları","Levosetirizin","İkinci kuşak H1 antihistaminik (setirizinin aktif enantiyomeri)",["Alerjik rinit","Kronik ürtiker"],"5 mg/gün, akşam.","",["Xyzal"]],
+["Alerji ilaçları","Loratadin","İkinci kuşak H1 antihistaminik",["Alerjik rinit","Ürtiker"],"10 mg/gün.","Sedasyon çok az → gündüz kullanıma uygun.",["Claritine"]],
+["Alerji ilaçları","Desloratadin","İkinci kuşak H1 antihistaminik (loratadinin aktif metaboliti)",["Alerjik rinit","Kronik ürtiker"],"5 mg/gün.","",["Aerius"]],
+["Alerji ilaçları","Feksofenadin","İkinci kuşak H1 antihistaminik",["Alerjik rinit","Kronik ürtiker"],"120-180 mg/gün.","Sedasyon yok denecek kadar az. Meyve suyu (greyfurt, portakal, elma) emilimini azaltır → su ile alınmalı.",["Telfast"]],
+["Alerji ilaçları","Bilastin","İkinci kuşak H1 antihistaminik",["Alerjik rinit","Ürtiker"],"20 mg/gün, yemekten 1 saat önce veya 2 saat sonra aç karnına.","",["Bilaxten"]],
+["Alerji ilaçları","Feniramin","Birinci kuşak H1 antihistaminik",["Alerjik reaksiyon","Kaşıntı","Soğuk algınlığı kombinasyonları"],"Oral/IM formlar.","Belirgin sedasyon ve antikolinerjik etki. Araç kullanılmamalı, alkol alınmamalı. Yaşlıda kaçınılır.",["Avil"]],
+["Alerji ilaçları","Hidroksizin","Birinci kuşak H1 antihistaminik, anksiyolitik",["Kaşıntı","Ürtiker","Anksiyete","Premedikasyon"],"25 mg gece veya günde 2-3 kez.","Sedasyon, QT uzaması.",["Atarax"]],
+["Alerji ilaçları","Montelukast","Lökotrien reseptör antagonisti",["Astım (özellikle egzersizle tetiklenen)","Alerjik rinit"],"10 mg (erişkin), akşam tek doz.","Nöropsikiyatrik yan etkiler — kabus, ajitasyon, depresyon, davranış değişikliği (özellikle çocuklarda) → aile bilgilendirilmeli. Akut atakta kullanılmaz.",["Singulair"]],
+["Alerji ilaçları","Mometazon (nazal sprey)","İntranazal kortikosteroid",["Alerjik rinit (en etkili tedavi)","Nazal polip"],"Her burun deliğine 1-2 püskürtme/gün; tam etki için düzenli ve birkaç gün kullanım gerekir.","Burun kanaması, kuruluk. Sprey septuma değil dış duvara doğrultulur.",["Nasonex"]],
+["Alerji ilaçları","Metilprednizolon","Sistemik kortikosteroid",["Şiddetli alerjik reaksiyon","Astım atağı","Otoimmün/enflamatuvar hastalıklar"],"Kısa kürlerde 16-64 mg/gün, sabah tek doz, tok karnına.","Uzun kullanımda hiperglisemi, osteoporoz, kilo alımı, adrenal supresyon → kademeli azaltılarak kesilir. Enfeksiyon riski, uykusuzluk.",["Prednol"]],
+["Alerji ilaçları","Adrenalin (epinefrin) otoenjektör","Alfa/beta adrenerjik agonist",["Anafilaksi — ilk ve hayat kurtarıcı tedavi"],"Uyluğun dış yan tarafına IM, gerekirse 5-15 dk sonra tekrar.","Anafilakside kontrendikasyonu yok. Hasta ve yakınına kullanım eğitimi verilmeli; uygulandıktan sonra mutlaka acile başvurulmalı. İki adet taşınması önerilir.",[]],
+
+["Antibiyotikler ve antienfektifler","Amoksisilin + klavulanik asit","Aminopenisilin + beta-laktamaz inhibitörü",["Sinüzit","Otit","Tonsillofarenjit","Pnömoni","İdrar yolu","Cilt enfeksiyonları"],"1000 mg günde 2 kez, yemek başında (GİS yan etkisini azaltır).","İshal en sık yan etki; C. difficile. Penisilin alerjisinde kontrendike. Kür tamamlanmalı.",["Augmentin"]],
+["Antibiyotikler ve antienfektifler","Sefuroksim aksetil","2. kuşak sefalosporin",["Üst/alt solunum yolu","İdrar yolu","Cilt enfeksiyonları"],"250-500 mg günde 2 kez, tok karnına (emilim artar).","Penisilin alerjisinde çapraz reaksiyon olasılığı düşük ama var.",["Zinnat"]],
+["Antibiyotikler ve antienfektifler","Azitromisin","Makrolid",["Solunum yolu enfeksiyonları","Atipik pnömoni","Klamidya","Cilt enfeksiyonları"],"500 mg/gün 3 gün veya 1. gün 500 sonra 4 gün 250 mg.","QT uzaması. Doku yarı ömrü uzun → kısa kür yeterli. Antasitlerle 2 saat ara.",["Zitromax"]],
+["Antibiyotikler ve antienfektifler","Klaritromisin","Makrolid",["Solunum yolu enfeksiyonları","H. pylori eradikasyonu"],"500 mg günde 2 kez.","Güçlü CYP3A4 inhibitörü — statin (rabdomiyoliz), kolşisin, varfarin etkileşimi. Metalik tat, QT uzaması.",["Klacid"]],
+["Antibiyotikler ve antienfektifler","Siprofloksasin","Florokinolon",["Komplike idrar yolu enfeksiyonu","Prostatit","GİS enfeksiyonları"],"500 mg günde 2 kez.","Tendon rüptürü (aşil), periferik nöropati, QT uzaması, aort anevrizması. 18 yaş altı ve gebelikte genelde kaçınılır. Süt, antasit, demir, kalsiyum, çinko emilimi bozar → 2-4 saat ara. Güneşe duyarlılık.",["Cipro"]],
+["Antibiyotikler ve antienfektifler","Levofloksasin","Florokinolon (solunum kinolonu)",["Toplum kökenli pnömoni","Sinüzit","Komplike İYE"],"500-750 mg/gün.","Siprofloksasinle aynı sınıf uyarıları.",["Tavanic"]],
+["Antibiyotikler ve antienfektifler","Doksisiklin","Tetrasiklin",["Atipik pnömoni","Akne","Brusella","Klamidya","Riketsiyoz","Sıtma profilaksisi"],"100 mg günde 1-2 kez, bol su ile ve dik pozisyonda, yattıktan hemen önce alınmaz (özofajit).","Fotosensitivite — güneş koruyucu. 8 yaş altı ve gebelikte kontrendike (diş renklenmesi). Süt/antasit/demir emilimi bozar.",["Tetradox"]],
+["Antibiyotikler ve antienfektifler","Fosfomisin","Fosfonik asit türevi antibiyotik",["Komplike olmayan sistit (kadınlarda)"],"3 g tek doz, aç karnına, tercihen gece yatmadan önce mesane boşaltıldıktan sonra, suda çözülerek.","Tek doz olması uyumu artırır.",["Monurol"]],
+["Antibiyotikler ve antienfektifler","Nitrofurantoin","Üriner antiseptik",["Komplike olmayan sistit","Tekrarlayan İYE profilaksisi"],"50-100 mg günde 2-4 kez, yemekle, 5 gün.","eGFR <30'da etkisiz/kontrendike. İdrarı kahverengiye boyar. Uzun kullanımda pulmoner fibroz. Gebelikte term yakınında kullanılmaz.",[]],
+["Antibiyotikler ve antienfektifler","Trimetoprim-sülfametoksazol","Folat sentez inhibitörü kombinasyonu",["İYE","PCP profilaksisi ve tedavisi","Bazı cilt enfeksiyonları"],"160/800 mg günde 2 kez.","Döküntü, Stevens-Johnson, hiperkalemi, kemik iliği baskılanması. Varfarin ve metotreksat etkisini artırır. Gebelikte ilk ve son trimesterde kaçınılır.",["Bactrim"]],
+["Antibiyotikler ve antienfektifler","Asiklovir / Valasiklovir","Nükleozid analoğu antiviral",["Herpes simpleks (uçuk, genital herpes)","Zona (herpes zoster)","Suçiçeği"],"Zonada valasiklovir 1 g günde 3 kez, 7 gün; döküntünün ilk 72 saatinde başlanmalı.","Bol su içilmeli (nefrotoksisite). Böbrek yetmezliğinde doz ayarı.",["Zovirax","Valtrex"]],
+["Antibiyotikler ve antienfektifler","Oseltamivir","Nöraminidaz inhibitörü antiviral",["İnfluenza tedavisi ve profilaksisi"],"75 mg günde 2 kez, 5 gün; semptom başlangıcından itibaren ilk 48 saatte.","Bulantı-kusma (yemekle azalır).",["Tamiflu"]],
+
+["Solunum yolu ilaçları","Salbutamol (inhaler)","Kısa etkili beta-2 agonist (SABA)",["Astım/KOAH atağı","Egzersiz öncesi koruma (kurtarıcı ilaç)"],"Atakta 2 puf; gerektiğinde. Spacer ile etkinlik artar.","Tremor, çarpıntı, hipokalemi. Haftada 2'den fazla kullanım kontrolsüz astım demek → hekime yönlendir.",["Ventolin"]],
+["Solunum yolu ilaçları","Budesonid + formoterol (inhaler)","İnhale kortikosteroid + uzun etkili beta-2 agonist (ICS+LABA)",["Astım idame (ve MART rejiminde kurtarıcı)","KOAH"],"Günde 1-2 kez, kullanımdan sonra ağız çalkalanır.","Ağız çalkalanmazsa oral kandidiyaz ve ses kısıklığı. LABA tek başına astımda kullanılmaz.",["Symbicort"]],
+["Solunum yolu ilaçları","Tiotropium (inhaler)","Uzun etkili antimuskarinik (LAMA)",["KOAH idame tedavisi","Ağır astım"],"Günde 1 kez.","Ağız kuruluğu, üriner retansiyon, dar açılı glokomda dikkat. Kurtarıcı değildir.",["Spiriva"]],
+["Solunum yolu ilaçları","Asetilsistein","Mukolitik (ayrıca parasetamol antidotu)",["Yoğun balgamlı öksürük","KOAH","Parasetamol zehirlenmesi"],"600 mg/gün, bol su ile.","Bol sıvı alımı etkinliği artırır. Antibiyotiklerle 2 saat ara.",["Asist"]],
+["Solunum yolu ilaçları","Butamirat","Santral etkili antitussif (non-opioid)",["Kuru, irritatif öksürük"],"Şurup/damla formu.","Balgamlı öksürükte kullanılmaz (sekresyon birikir). Mukolitikle birlikte verilmez.",["Sinecod"]],
+
+["Diğer sık kullanılan ilaçlar","Levotiroksin","Tiroid hormonu (T4)",["Hipotiroidi","Guatr","Tiroid kanseri sonrası supresyon"],"Sabah aç karnına, kahvaltıdan 30-60 dk önce, su ile.","Demir, kalsiyum, antasit, PPI, soya, kahve emilimi bozar → 4 saat ara. Aşırı dozda çarpıntı, kilo kaybı, osteoporoz. Gebelikte doz artırılır. TSH ile takip.",["Levotiron","Euthyrox"]],
+["Diğer sık kullanılan ilaçlar","Pregabalin","Alfa-2-delta ligandı (antiepileptik)",["Nöropatik ağrı","Fibromiyalji","Epilepside ek tedavi","Yaygın anksiyete"],"75 mg günde 2 kez başlanır, titre edilir.","Sersemlik, ödem, kilo alımı, kötüye kullanım potansiyeli. Böbrek yetmezliğinde doz azaltılır. Ani kesilmez.",["Lyrica"]],
+["Diğer sık kullanılan ilaçlar","Kolşisin","Antimitotik antienflamatuvar",["Akut gut atağı","Ailevi Akdeniz Ateşi (FMF)","Perikardit"],"Gut atağında 1 mg sonra 0,5 mg; FMF'de 1-2 mg/gün.","İshal ilk toksisite belirtisi. Dar terapötik aralık. Klaritromisin, statin, greyfurt ile ciddi etkileşim. Böbrek/karaciğer yetmezliğinde doz azaltılır.",["Colchicum-Dispert"]],
+["Diğer sık kullanılan ilaçlar","Allopurinol","Ksantin oksidaz inhibitörü",["Kronik gut (ürat düşürücü)","Tümör lizis sendromu profilaksisi"],"100 mg'dan başlanıp titre edilir.","Akut atak sırasında başlatılmaz, atağı tetikleyebilir. Ciddi hipersensitivite sendromu. Azatioprin ile birlikte ciddi toksisite.",[]],
+["Diğer sık kullanılan ilaçlar","Sumatriptan","5-HT1B/1D agonisti (triptan)",["Akut migren atağı","Küme baş ağrısı"],"50-100 mg, atağın başında; gerekirse 2 saat sonra tekrar, maks 200 mg/gün.","Koroner arter hastalığı, kontrolsüz HT, inme öyküsünde kontrendike. SSRI/SNRI ile serotonin sendromu. Haftada 10 günden fazla kullanımda ilaç aşırı kullanım baş ağrısı.",["Imigran"]],
+["Diğer sık kullanılan ilaçlar","Tamsulosin","Selektif alfa-1A blokeri",["Benign prostat hiperplazisinde işeme semptomları"],"0,4 mg/gün, aynı öğünden sonra.","Ortostatik hipotansiyon, retrograd ejakülasyon. Katarakt ameliyatında intraoperatif floppy iris sendromu → cerraha bildirilmeli.",[]],
+["Diğer sık kullanılan ilaçlar","Finasterid","5-alfa redüktaz inhibitörü",["BPH","Androgenetik alopesi (1 mg)"],"BPH'de 5 mg/gün; etki 3-6 ayda.","Libido azalması, erektil disfonksiyon, jinekomasti. PSA değerini yaklaşık yarıya düşürür. Gebe kadın kırık tablete dokunmamalı.",[]],
+["Diğer sık kullanılan ilaçlar","D vitamini (kolekalsiferol)","Yağda çözünen vitamin",["D vitamini eksikliği","Osteoporoz desteği","Raşitizm profilaksisi"],"Bakım 800-2000 IU/gün; eksiklikte yüksek doz kürler. Yağlı öğünle emilim artar.","Aşırı dozda hiperkalsemi. Bebeklerde 400 IU/gün rutin önerilir.",[]],
+["Diğer sık kullanılan ilaçlar","B12 vitamini (siyanokobalamin)","Vitamin",["B12 eksikliği","Pernisiyöz anemi","Metformin/PPI'ya bağlı eksiklik"],"Oral yüksek doz veya IM.","Nörolojik bulgular geç düzelir. Folat tek başına verilirse nörolojik hasar maskelenir.",[]],
+["Diğer sık kullanılan ilaçlar","Sildenafil","PDE-5 inhibitörü",["Erektil disfonksiyon","Pulmoner arteriyel hipertansiyon"],"İlişkiden 30-60 dk önce 50 mg; yağlı yemek etkiyi geciktirir.","Nitratlarla birlikte kesinlikle kullanılmaz — ölümcül hipotansiyon. Alfa blokerlerle dikkat. Baş ağrısı, yüz kızarması, görmede mavi renk algısı.",[]]
+];
+
+function slugify(s){
+  return s.toLowerCase()
+    .replace(/ı/g,"i").replace(/İ/g,"i").replace(/ş/g,"s").replace(/ğ/g,"g")
+    .replace(/ü/g,"u").replace(/ö/g,"o").replace(/ç/g,"c")
+    .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+}
+
+const DATA = RAW.map(r=>({
+  id: slugify(r[1]),
+  a: r[0], n: r[1], g: r[2], e: r[3], k: r[4], w: r[5], t: r[6]
+}));
+const BY_ID = {}; DATA.forEach(c=>BY_ID[c.id]=c);
+const ANA_GRUPLAR = [...new Set(DATA.map(c=>c.a))];
+
+/* ===================== STORAGE (localStorage, cihaza özel) ===================== */
+const STORAGE_KEY = "eczacilik-flashcard-store";
+function loadStore(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      return {weak: d.weak||{}, stats: d.stats||{}};
+    }
+  }catch(err){ console.error("Yükleme hatası:", err); }
+  return {weak:{}, stats:{}};
+}
+let store = loadStore();
+let saveTimer = null;
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }
+    catch(err){ console.error("Kaydetme hatası:", err); }
+  }, 600);
+}
+function markWeak(id){ store.weak[id]=true; scheduleSave(); }
+function unmarkWeak(id){ delete store.weak[id]; scheduleSave(); }
+function bumpStat(id, key){
+  if(!store.stats[id]) store.stats[id]={know:0,retry:0};
+  store.stats[id][key]++;
+  scheduleSave();
+}
+
+/* ===================== HELPERS ===================== */
+function escapeHtml(s){
+  return s.replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+}
+function shuffleArr(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+function sample(arr,n){ return shuffleArr(arr).slice(0,n); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function matchesSearch(c, term){
+  if(!term) return true;
+  const t = term.toLocaleLowerCase("tr");
+  return c.n.toLocaleLowerCase("tr").includes(t)
+    || c.t.join(" ").toLocaleLowerCase("tr").includes(t)
+    || c.e.join(" ").toLocaleLowerCase("tr").includes(t)
+    || c.g.toLocaleLowerCase("tr").includes(t);
+}
+
+function filteredCards(){
+  return DATA.filter(c=>{
+    if(state.groupFilter!=="all" && c.a!==state.groupFilter) return false;
+    if(state.onlyWeak && !store.weak[c.id]) return false;
+    if(!matchesSearch(c, state.search)) return false;
+    return true;
+  });
+}
+
+/* ===================== STATE ===================== */
+const state = {
+  groupFilter:"all", search:"", onlyWeak:false, reverse:false,
+  deck:[], flipped:false, total:0,
+  session:{know:0,retry:0,groupRetry:{}}
+};
+
+/* ===================== TAB SWITCH ===================== */
+document.querySelectorAll("nav.tabs button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    ["study","test","quiz"].forEach(t=>{
+      document.getElementById("tab-"+t).style.display = (t===btn.dataset.tab)?"":"none";
+    });
+    if(btn.dataset.tab==="test" && !testState.started) renderTestConfig();
+    if(btn.dataset.tab==="quiz" && !quizState.started) renderQuizConfig();
+  });
+});
+
+/* ===================== STUDY MODE ===================== */
+const groupFilterEl = document.getElementById("groupFilter");
+groupFilterEl.innerHTML = `<option value="all">Tüm gruplar</option>` +
+  ANA_GRUPLAR.map(g=>`<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join("");
+groupFilterEl.addEventListener("change", e=>{
+  state.groupFilter = e.target.value;
+  newDeck();
+});
+document.getElementById("searchInput").addEventListener("input", e=>{
+  state.search = e.target.value;
+  newDeck();
+});
+document.getElementById("shuffleBtn").addEventListener("click", ()=>{
+  state.deck = shuffleArr(state.deck);
+  state.flipped = false;
+  renderStudy();
+});
+document.getElementById("reverseBtn").addEventListener("click", (e)=>{
+  state.reverse = !state.reverse;
+  e.target.classList.toggle("on", state.reverse);
+  state.flipped = false;
+  renderStudy();
+});
+document.getElementById("weakBtn").addEventListener("click", (e)=>{
+  state.onlyWeak = !state.onlyWeak;
+  e.target.classList.toggle("on", state.onlyWeak);
+  newDeck();
+});
+document.getElementById("restartBtn").addEventListener("click", newDeck);
+
+function newDeck(){
+  const cards = filteredCards();
+  state.deck = shuffleArr(cards);
+  state.total = state.deck.length;
+  state.flipped = false;
+  state.session = {know:0, retry:0, groupRetry:{}};
+  renderStudy();
+}
+
+function renderStudy(){
+  const area = document.getElementById("studyArea");
+  const studied = state.total - state.deck.length;
+
+  if(state.total===0){
+    area.innerHTML = `<div class="panel empty-state"><h3>Kart bulunamadı</h3><p>Filtreyi ya da aramayı değiştirmeyi deneyin.</p></div>`;
+    return;
+  }
+  if(state.deck.length===0){
+    renderSummary(area);
+    return;
+  }
+
+  const card = state.deck[0];
+  const showReverse = state.reverse;
+  const frontLabel = showReverse ? pick(card.e) : card.n;
+  const frontHint = showReverse ? "Endikasyon — etken maddeyi hatırlamaya çalış" : "Etken madde — grubu ve endikasyonu hatırlamaya çalış";
+
+  area.innerHTML = `
+    <div class="meta-row">
+      <span>${studied} / ${state.total} çalışıldı</span>
+      <span>✔ ${state.session.know}  ·  ↺ ${state.session.retry}</span>
+    </div>
+    <div class="progress-bar"><div style="width:${(studied/state.total*100).toFixed(1)}%"></div></div>
+
+    <div class="scene">
+      <div class="card ${state.flipped?"flipped":""}" id="flipCard">
+        <div class="face front">
+          <span class="badge">${escapeHtml(card.a)}</span>
+          <div class="front-center">
+            <h2>${escapeHtml(frontLabel)}</h2>
+            <span class="front-hint">${frontHint}</span>
+          </div>
+        </div>
+        <div class="face back">
+          <h3 class="grup">${escapeHtml(card.g)}</h3>
+          <div class="section-label">${showReverse ? "Etken madde" : "Endikasyon"}</div>
+          ${showReverse
+            ? `<p class="text-block" style="font-weight:700;font-size:1.05rem;">${escapeHtml(card.n)}</p>`
+            : `<div class="chips">${card.e.map(x=>`<span class="chip">${escapeHtml(x)}</span>`).join("")}</div>`}
+          <div class="section-label">Kullanım</div>
+          <p class="text-block">${escapeHtml(card.k)}</p>
+          ${card.w ? `<div class="section-label">Uyarı</div><p class="warn-block">${escapeHtml(card.w)}</p>` : ""}
+          ${card.t.length ? `<div class="tic-block">Ticari: ${card.t.map(escapeHtml).join(", ")}</div>` : ""}
+        </div>
+      </div>
+    </div>
+    <div class="flip-hint">${state.flipped ? "" : "Karta dokunarak cevabı gör"}</div>
+
+    <div class="study-actions">
+      <button class="btn-retry" id="btnRetry" ${state.flipped?"":"disabled"}>↺ Tekrar et</button>
+      <button class="btn-know" id="btnKnow" ${state.flipped?"":"disabled"}>✔ Biliyorum</button>
+    </div>
+  `;
+
+  document.getElementById("flipCard").addEventListener("click", ()=>{
+    state.flipped = !state.flipped;
+    renderStudy();
+  });
+  const retryBtn = document.getElementById("btnRetry");
+  const knowBtn = document.getElementById("btnKnow");
+  if(retryBtn) retryBtn.addEventListener("click", (ev)=>{ ev.stopPropagation(); answerCard(false); });
+  if(knowBtn) knowBtn.addEventListener("click", (ev)=>{ ev.stopPropagation(); answerCard(true); });
+}
+
+function answerCard(knew){
+  const card = state.deck.shift();
+  if(knew){
+    state.session.know++;
+    bumpStat(card.id,"know");
+    unmarkWeak(card.id);
+  }else{
+    state.session.retry++;
+    state.session.groupRetry[card.a] = (state.session.groupRetry[card.a]||0)+1;
+    bumpStat(card.id,"retry");
+    markWeak(card.id);
+    const insertAt = Math.min(state.deck.length, 3 + Math.floor(Math.random()*2));
+    state.deck.splice(insertAt, 0, card);
+  }
+  state.flipped = false;
+  renderStudy();
+}
+
+function renderSummary(area){
+  const s = state.session;
+  const totalAnswered = s.know + s.retry;
+  const weakGroups = Object.entries(s.groupRetry).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  area.innerHTML = `
+    <div class="panel summary">
+      <h2>🎉 Deste tamamlandı</h2>
+      <div class="stat-grid">
+        <div class="stat-tile"><div class="num" style="color:var(--green)">${s.know}</div><div class="lbl">Biliyorum</div></div>
+        <div class="stat-tile"><div class="num" style="color:var(--red)">${s.retry}</div><div class="lbl">Tekrar et</div></div>
+      </div>
+      ${weakGroups.length ? `
+        <div class="section-label">Zayıf gruplar (bu oturumda)</div>
+        <ul class="weak-list">
+          ${weakGroups.map(([g,c])=>`<li><span>${escapeHtml(g)}</span><span>${c} tekrar</span></li>`).join("")}
+        </ul>` : `<p class="text-block" style="color:var(--muted)">Bu oturumda hiç tekrar işaretlenmedi — harika!</p>`}
+      <div class="summary-actions">
+        <button class="primary" id="btnAgain">↺ Yeniden çalış</button>
+        <button id="btnWeakOnly">⭐ Zayıf kartları çalış</button>
+      </div>
+    </div>
+  `;
+  document.getElementById("btnAgain").addEventListener("click", newDeck);
+  document.getElementById("btnWeakOnly").addEventListener("click", ()=>{
+    state.onlyWeak = true;
+    document.getElementById("weakBtn").classList.add("on");
+    newDeck();
+  });
+}
+
+/* ===================== TEST MODE ===================== */
+const testState = { started:false, questions:[], idx:0, score:0, answered:false };
+
+function renderTestConfig(){
+  const area = document.getElementById("testArea");
+  area.innerHTML = `
+    <div class="panel">
+      <h2 style="margin-top:0;">Test modu</h2>
+      <p class="text-block" style="color:var(--muted);">Etken maddeden gruba, endikasyondan etken maddeye çoktan seçmeli sorular.</p>
+      <div class="config-row">
+        <label>Ana grup
+          <select id="testGroup">
+            <option value="all">Tümü</option>
+            ${ANA_GRUPLAR.map(g=>`<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join("")}
+          </select>
+        </label>
+        <label>Soru sayısı
+          <select id="testCount">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="50">50</option>
+            <option value="all">Tüm havuz</option>
+          </select>
+        </label>
+      </div>
+      <button class="big-btn" id="startTestBtn">Testi başlat</button>
+    </div>
+  `;
+  document.getElementById("startTestBtn").addEventListener("click", ()=>{
+    const g = document.getElementById("testGroup").value;
+    const cRaw = document.getElementById("testCount").value;
+    const pool = g==="all" ? DATA : DATA.filter(c=>c.a===g);
+    if(pool.length < 4){
+      alert("Bu grupta yeterli kart yok (en az 4 gerekli).");
+      return;
+    }
+    const n = cRaw==="all" ? pool.length : Math.min(parseInt(cRaw), pool.length*3);
+    startTest(pool, n);
+  });
+}
+
+function buildQuestion(pool, card){
+  const typeA = Math.random() < 0.5;
+  if(typeA){
+    const others = pool.filter(c=>c.g!==card.g);
+    const distractors = sample(others,3).map(c=>c.g);
+    const uniqueOpts = [...new Set([card.g, ...distractors])];
+    while(uniqueOpts.length<4 && others.length){
+      const extra = pick(others).g;
+      if(!uniqueOpts.includes(extra)) uniqueOpts.push(extra);
+    }
+    return {
+      type:"A", card, qtext: card.n, qlabel:"Etken madde → doğru grubu seç",
+      options: shuffleArr(uniqueOpts.slice(0,4)), correct: card.g
+    };
+  }else{
+    const endik = pick(card.e);
+    const others = pool.filter(c=>c.id!==card.id && !c.e.includes(endik));
+    const distractors = sample(others,3).map(c=>c.n);
+    const uniqueOpts = [...new Set([card.n, ...distractors])];
+    while(uniqueOpts.length<4 && others.length){
+      const extra = pick(others).n;
+      if(!uniqueOpts.includes(extra)) uniqueOpts.push(extra);
+    }
+    return {
+      type:"B", card, qtext: endik, qlabel:"Endikasyon → doğru etken maddeyi seç",
+      options: shuffleArr(uniqueOpts.slice(0,4)), correct: card.n
+    };
+  }
+}
+
+function startTest(pool, n){
+  testState.started = true;
+  testState.idx = 0;
+  testState.score = 0;
+  testState.answered = false;
+  testState.questions = [];
+  const cardsForQ = [];
+  for(let i=0;i<n;i++) cardsForQ.push(pick(pool));
+  testState.questions = cardsForQ.map(c=>buildQuestion(pool,c));
+  renderTestQuestion();
+}
+
+function renderTestQuestion(){
+  const area = document.getElementById("testArea");
+  if(testState.idx >= testState.questions.length){
+    renderTestSummary();
+    return;
+  }
+  const q = testState.questions[testState.idx];
+  area.innerHTML = `
+    <div class="panel">
+      <div class="q-progress"><span>Soru ${testState.idx+1} / ${testState.questions.length}</span><span>Skor: ${testState.score}</span></div>
+      <div class="progress-bar"><div style="width:${(testState.idx/testState.questions.length*100).toFixed(1)}%"></div></div>
+      <div class="q-text">${q.qlabel}</div>
+      <div class="q-title">${escapeHtml(q.qtext)}</div>
+      <div class="options" id="optWrap">
+        ${q.options.map((o,i)=>`<button class="opt" data-i="${i}">${escapeHtml(o)}</button>`).join("")}
+      </div>
+      <div class="next-row" id="nextRow" style="display:none;">
+        <button class="big-btn" id="nextBtn">Sonraki</button>
+      </div>
+    </div>
+  `;
+  document.querySelectorAll("#optWrap .opt").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      if(testState.answered) return;
+      testState.answered = true;
+      const chosen = q.options[parseInt(btn.dataset.i)];
+      const correct = chosen === q.correct;
+      if(correct){ testState.score++; unmarkWeak(q.card.id); }
+      else { markWeak(q.card.id); }
+      document.querySelectorAll("#optWrap .opt").forEach(b=>{
+        b.disabled = true;
+        if(b.textContent === q.correct) b.classList.add("correct");
+        else if(b===btn && !correct) b.classList.add("wrong");
+      });
+      document.getElementById("nextRow").style.display = "";
+    });
+  });
+  document.getElementById("nextBtn")?.addEventListener("click", ()=>{});
+  area.querySelector("#nextRow").addEventListener("click", (e)=>{
+    if(e.target.id==="nextBtn"){
+      testState.idx++;
+      testState.answered = false;
+      renderTestQuestion();
+    }
+  });
+}
+
+function renderTestSummary(){
+  const area = document.getElementById("testArea");
+  const total = testState.questions.length;
+  const pct = Math.round(testState.score/total*100);
+  area.innerHTML = `
+    <div class="panel summary">
+      <h2>Test bitti</h2>
+      <div class="stat-grid">
+        <div class="stat-tile"><div class="num">${testState.score}/${total}</div><div class="lbl">Doğru</div></div>
+        <div class="stat-tile"><div class="num">%${pct}</div><div class="lbl">Başarı</div></div>
+      </div>
+      <div class="summary-actions">
+        <button class="primary" id="btnRetest">↺ Tekrar test ol</button>
+        <button id="btnGoStudy">⭐ Zayıf kartları çalış</button>
+      </div>
+    </div>
+  `;
+  document.getElementById("btnRetest").addEventListener("click", ()=>{
+    testState.started = false;
+    renderTestConfig();
+  });
+  document.getElementById("btnGoStudy").addEventListener("click", ()=>{
+    document.querySelector('nav.tabs button[data-tab="study"]').click();
+    state.onlyWeak = true;
+    document.getElementById("weakBtn").classList.add("on");
+    newDeck();
+  });
+}
+
+/* ===================== MINI QUIZ (v2, timed, per group) ===================== */
+const quizState = { started:false, group:null, questions:[], idx:0, score:0, answered:false, timer:null, timeLeft:0 };
+const QUIZ_SECONDS = 20;
+
+function renderQuizConfig(){
+  const area = document.getElementById("quizArea");
+  area.innerHTML = `
+    <div class="panel">
+      <h2 style="margin-top:0;">Mini sınav</h2>
+      <p class="text-block" style="color:var(--muted);">Tek bir ana grup için 20 soruluk, süreli hızlı sınav. Her soru için ${QUIZ_SECONDS} saniye.</p>
+      <div class="config-row">
+        <label>Ana grup
+          <select id="quizGroup">
+            ${ANA_GRUPLAR.map(g=>`<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join("")}
+          </select>
+        </label>
+      </div>
+      <button class="big-btn" id="startQuizBtn">Sınavı başlat</button>
+    </div>
+  `;
+  document.getElementById("startQuizBtn").addEventListener("click", ()=>{
+    const g = document.getElementById("quizGroup").value;
+    const pool = DATA.filter(c=>c.a===g);
+    if(pool.length < 4){
+      alert("Bu grupta yeterli kart yok (en az 4 gerekli).");
+      return;
+    }
+    startQuiz(pool, g);
+  });
+}
+
+function startQuiz(pool, group){
+  quizState.started = true;
+  quizState.group = group;
+  quizState.idx = 0;
+  quizState.score = 0;
+  quizState.answered = false;
+  const n = 20;
+  const cardsForQ = [];
+  for(let i=0;i<n;i++) cardsForQ.push(pick(pool));
+  quizState.questions = cardsForQ.map(c=>buildQuestion(pool,c));
+  renderQuizQuestion();
+}
+
+function clearQuizTimer(){
+  if(quizState.timer){ clearInterval(quizState.timer); quizState.timer=null; }
+}
+
+function renderQuizQuestion(){
+  clearQuizTimer();
+  const area = document.getElementById("quizArea");
+  if(quizState.idx >= quizState.questions.length){
+    renderQuizSummary();
+    return;
+  }
+  const q = quizState.questions[quizState.idx];
+  quizState.timeLeft = QUIZ_SECONDS * 10;
+  area.innerHTML = `
+    <div class="panel">
+      <div class="q-progress"><span>${escapeHtml(quizState.group)} · Soru ${quizState.idx+1} / ${quizState.questions.length}</span><span>Skor: ${quizState.score}</span></div>
+      <div class="timer-bar"><div id="timerFill" style="width:100%"></div></div>
+      <div class="q-text">${q.qlabel}</div>
+      <div class="q-title">${escapeHtml(q.qtext)}</div>
+      <div class="options" id="optWrap">
+        ${q.options.map((o,i)=>`<button class="opt" data-i="${i}">${escapeHtml(o)}</button>`).join("")}
+      </div>
+      <div class="next-row" id="nextRow" style="display:none;">
+        <button class="big-btn" id="nextBtn">Sonraki</button>
+      </div>
+    </div>
+  `;
+  const fill = document.getElementById("timerFill");
+  quizState.timer = setInterval(()=>{
+    quizState.timeLeft--;
+    fill.style.width = Math.max(0,(quizState.timeLeft/(QUIZ_SECONDS*10)*100)).toFixed(1)+"%";
+    if(quizState.timeLeft<=0){
+      clearQuizTimer();
+      quizAnswer(null);
+    }
+  },100);
+
+  document.querySelectorAll("#optWrap .opt").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      if(quizState.answered) return;
+      quizAnswer(btn);
+    });
+  });
+  area.querySelector("#nextRow").addEventListener("click", (e)=>{
+    if(e.target.id==="nextBtn"){
+      quizState.idx++;
+      quizState.answered = false;
+      renderQuizQuestion();
+    }
+  });
+}
+
+function quizAnswer(btn){
+  quizState.answered = true;
+  clearQuizTimer();
+  const q = quizState.questions[quizState.idx];
+  const chosen = btn ? q.options[parseInt(btn.dataset.i)] : null;
+  const correct = chosen === q.correct;
+  if(correct){ quizState.score++; unmarkWeak(q.card.id); }
+  else { markWeak(q.card.id); }
+  document.querySelectorAll("#optWrap .opt").forEach(b=>{
+    b.disabled = true;
+    if(b.textContent === q.correct) b.classList.add("correct");
+    else if(b===btn && !correct) b.classList.add("wrong");
+  });
+  document.getElementById("nextRow").style.display = "";
+}
+
+function renderQuizSummary(){
+  const area = document.getElementById("quizArea");
+  const total = quizState.questions.length;
+  const pct = Math.round(quizState.score/total*100);
+  area.innerHTML = `
+    <div class="panel summary">
+      <h2>Mini sınav bitti</h2>
+      <p class="text-block" style="color:var(--muted);">${escapeHtml(quizState.group)}</p>
+      <div class="stat-grid">
+        <div class="stat-tile"><div class="num">${quizState.score}/${total}</div><div class="lbl">Doğru</div></div>
+        <div class="stat-tile"><div class="num">%${pct}</div><div class="lbl">Başarı</div></div>
+      </div>
+      <div class="summary-actions">
+        <button class="primary" id="btnQuizAgain">↺ Yeniden dene</button>
+        <button id="btnQuizOther">Farklı grup seç</button>
+      </div>
+    </div>
+  `;
+  document.getElementById("btnQuizAgain").addEventListener("click", ()=>{
+    const pool = DATA.filter(c=>c.a===quizState.group);
+    startQuiz(pool, quizState.group);
+  });
+  document.getElementById("btnQuizOther").addEventListener("click", ()=>{
+    quizState.started = false;
+    renderQuizConfig();
+  });
+}
+
+/* ===================== RESET PROGRESS ===================== */
+document.getElementById("resetProgressBtn").addEventListener("click", ()=>{
+  if(confirm("Tüm ilerleme (zayıf kartlar, istatistikler) silinsin mi?")){
+    store = {weak:{}, stats:{}};
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }catch(err){ console.error(err); }
+    newDeck();
+  }
+});
+
+newDeck();
+</script>
+</body>
+</html>
